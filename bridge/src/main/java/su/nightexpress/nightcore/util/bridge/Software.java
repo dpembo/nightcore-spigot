@@ -6,6 +6,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 
+import org.bukkit.Keyed;
 import org.bukkit.Material;
 import org.bukkit.Nameable;
 import org.bukkit.OfflinePlayer;
@@ -16,6 +17,7 @@ import org.bukkit.command.SimpleCommandMap;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.TextDisplay;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
 import org.bukkit.inventory.InventoryView;
@@ -35,6 +37,7 @@ import su.nightexpress.nightcore.bridge.bossbar.NightBossBar;
 import su.nightexpress.nightcore.bridge.chat.UniversalChatListenerCallback;
 import su.nightexpress.nightcore.bridge.dialog.response.DialogClickHandler;
 import su.nightexpress.nightcore.bridge.dialog.wrap.WrappedDialog;
+import su.nightexpress.nightcore.bridge.entity.WrappedTextDisplay;
 import su.nightexpress.nightcore.bridge.event.EventAdapter;
 import su.nightexpress.nightcore.bridge.key.AdaptedKey;
 import su.nightexpress.nightcore.bridge.scheduler.AdaptedScheduler;
@@ -102,6 +105,8 @@ public interface Software {
 
     AdaptedScheduler getScheduler(JavaPlugin plugin);
 
+    WrappedTextDisplay wrapTextDisplay(TextDisplay display);
+
     void disallowLogin(AsyncPlayerPreLoginEvent event, AsyncPlayerPreLoginEvent.Result result,
                        NightComponent message);
 
@@ -136,6 +141,8 @@ public interface Software {
     AdaptedKey createKey(String string);
 
     AdaptedKey getKey(World world);
+
+    AdaptedKey getKey(Keyed keyed);
 
     NightProfile createProfile(UUID uuid);
 
@@ -214,9 +221,24 @@ public interface Software {
     void setCustomName(ItemMeta meta, @Nullable NightComponent name);
 
     @Nullable
+    String getItemName(ItemStack itemStack);
+
+    void setItemName(ItemStack itemStack, @Nullable NightComponent name);
+
+    @Nullable
+    List<String> getLore(ItemStack itemStack);
+
+    void setLore(ItemStack itemStack, @Nullable List<NightComponent> lore);
+
+    @Nullable
+    String getDisplayName(ItemStack itemStack);
+
+    void setDisplayName(ItemStack itemStack, @Nullable NightComponent name);
+
+    @Nullable
     String getItemName(ItemMeta meta);
 
-    void setItemName(ItemMeta meta, NightComponent name);
+    void setItemName(ItemMeta meta, @Nullable NightComponent name);
 
     @Nullable
     List<String> getLore(ItemMeta meta);

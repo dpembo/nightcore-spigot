@@ -12,6 +12,7 @@ import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 import org.bukkit.Bukkit;
+import org.bukkit.Keyed;
 import org.bukkit.Material;
 import org.bukkit.Nameable;
 import org.bukkit.OfflinePlayer;
@@ -22,6 +23,7 @@ import org.bukkit.command.SimpleCommandMap;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.TextDisplay;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
 import org.bukkit.inventory.InventoryView;
@@ -39,6 +41,7 @@ import com.destroystokyo.paper.profile.PlayerProfile;
 
 import io.papermc.paper.datacomponent.DataComponentType;
 import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.ItemLore;
 import io.papermc.paper.datacomponent.item.TooltipDisplay;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.dialog.DialogLike;
@@ -56,11 +59,13 @@ import su.nightexpress.nightcore.bridge.chat.UniversalChatListenerCallback;
 import su.nightexpress.nightcore.bridge.dialog.adapter.DialogAdapter;
 import su.nightexpress.nightcore.bridge.dialog.response.DialogClickHandler;
 import su.nightexpress.nightcore.bridge.dialog.wrap.WrappedDialog;
+import su.nightexpress.nightcore.bridge.entity.WrappedTextDisplay;
 import su.nightexpress.nightcore.bridge.key.AdaptedKey;
 import su.nightexpress.nightcore.bridge.paper.bossbar.PaperBossBar;
 import su.nightexpress.nightcore.bridge.paper.bossbar.PaperBossBarAdapter;
 import su.nightexpress.nightcore.bridge.paper.dialog.PaperDialogAdapter;
 import su.nightexpress.nightcore.bridge.paper.dialog.PaperDialogListener;
+import su.nightexpress.nightcore.bridge.paper.entity.PaperTextDisplay;
 import su.nightexpress.nightcore.bridge.paper.event.PaperChatListener;
 import su.nightexpress.nightcore.bridge.paper.event.PaperEventAdapter;
 import su.nightexpress.nightcore.bridge.paper.key.PaperKey;
@@ -129,6 +134,11 @@ public class PaperBridge implements Software {
 
     public AdaptedScheduler getScheduler(JavaPlugin plugin) {
         return Version.isFolia() ? new FoliaScheduler(plugin) : new PaperScheduler(plugin);
+    }
+
+    @Override
+    public WrappedTextDisplay wrapTextDisplay(TextDisplay textDisplay) {
+        return new PaperTextDisplay(textDisplay, this.textComponentAdapter);
     }
 
     @Override
@@ -257,6 +267,11 @@ public class PaperBridge implements Software {
     @Override
     public AdaptedKey getKey(World world) {
         return new PaperKey(world.key());
+    }
+
+    @Override
+    public AdaptedKey getKey(Keyed keyed) {
+        return new PaperKey(keyed.getKey());
     }
 
     @Override
@@ -429,13 +444,50 @@ public class PaperBridge implements Software {
 
     @Override
     @Nullable
+    public String getItemName(ItemStack itemStack) {
+        Component itemName = itemStack.getData(DataComponentTypes.ITEM_NAME);
+        return itemName == null ? null : serializeComponent(itemName);
+    }
+
+    @Override
+    public void setItemName(ItemStack itemStack, @Nullable NightComponent name) {
+        itemStack.setData(DataComponentTypes.ITEM_NAME, name == null ? null : this.adaptComponent(name));
+    }
+
+    @Override
+    @Nullable
+    public String getDisplayName(ItemStack itemStack) {
+        Component displayName = itemStack.getData(DataComponentTypes.CUSTOM_NAME);
+        return displayName == null ? null : serializeComponent(displayName);
+    }
+
+    @Override
+    public void setDisplayName(ItemStack itemStack, @Nullable NightComponent name) {
+        itemStack.setData(DataComponentTypes.CUSTOM_NAME, name == null ? null : this.adaptComponent(name));
+    }
+
+    @Override
+    @Nullable
+    public List<String> getLore(ItemStack itemStack) {
+        List<Component> lore = itemStack.getData(DataComponentTypes.LORE).styledLines();
+        return lore == null ? null : Lists.modify(lore, PaperBridge::serializeComponent);
+    }
+
+    @Override
+    public void setLore(ItemStack itemStack, @Nullable List<NightComponent> lore) {
+        ItemLore itemLore = lore == null ? null : ItemLore.lore(Lists.modify(lore, this::adaptComponent));
+        itemStack.setData(DataComponentTypes.LORE, lore == null ? null : itemLore);
+    }
+
+    @Override
+    @Nullable
     public String getItemName(ItemMeta meta) {
         return meta.hasItemName() ? serializeComponent(meta.itemName()) : null;
     }
 
     @Override
-    public void setItemName(ItemMeta meta, NightComponent name) {
-        meta.itemName(adaptComponent(name));
+    public void setItemName(ItemMeta meta, @Nullable NightComponent name) {
+        meta.itemName(name == null ? null : adaptComponent(name));
     }
 
     @Override
@@ -460,6 +512,7 @@ public class PaperBridge implements Software {
     }
 
 
+    @Override
     public Set<String> getCommonComponentsToHide() {
         if (this.commonComponentsToHide == null) return new HashSet<>(); // Fix for <= 1.21.4
 
